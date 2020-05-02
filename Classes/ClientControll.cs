@@ -40,7 +40,12 @@ namespace Server.Classes
         {
             if (message.Getter != -1)
             {
-                FindClass(message.Getter).SendMessage(message);
+                if (message.Command != Commands.HVideoModule)
+                {
+                    if (message.Command == Commands.RVideoModule && ((client.Admin && !FindClass(message.Getter).Admin) || client.Root))
+                        message.Command = Commands.HVideoModule;
+                    FindClass(message.Getter).SendMessage(message);
+                }
             }
 
             if (message.Command == Commands.Disconnect)

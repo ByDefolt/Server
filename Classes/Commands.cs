@@ -20,5 +20,15 @@
         public static int ChangeStatus { get; private set; } = 10;
 
         public static int ChangeName { get; private set; } = 11;
+
+        public static int RFileSend { get; private set; } = 12;
+        public static int AcceptFile { get; private set; } = 13;
+        public static int CancelFile { get; private set; } = 14;
+        public static int FileInfo { get; private set; } = 15;
+        public static int FileData { get; private set; } = 16;
+        public static int FileOK { get; private set; } = 17;
+
+        public static int RVideoModule { get; private set; } = 18;
+        public static int HVideoModule { get; private set; } = 19;
     }
 }
