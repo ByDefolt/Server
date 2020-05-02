@@ -1,0 +1,164 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace Server.Classes
+{
+    class ClientControll
+    {
+        List<ClientClass> Clients;
+
+        public ClientControll()
+        {
+            Clients = new List<ClientClass>();
+        }
+
+        public void AddClient(ClientClass client)
+        {
+            Clients.Add(client);
+
+            Random r = new Random();
+            int id = -1;
+            bool ok = true;
+            while (ok)
+            {
+                ok = false;
+                id = r.Next(1, Int32.MaxValue / 2);
+                for (int i = 0; i < Clients.Count; i++)
+                {
+                    if (id == Clients[i].ID)
+                        ok = true;
+                }
+            }
+
+            client.ID = id;
+            client.AcceptMessage += Client_AcceptMessage;
+            client.Start();
+        }
+
+        private void Client_AcceptMessage(ClientClass client, MessageClass message)
+        {
+            if (message.Getter != -1)
+            {
+                FindClass(message.Getter).SendMessage(message);
+            }
+
+            if (message.Command == Commands.Disconnect)
+            {
+                Clients.Remove(client);
+                string result = "";
+                for (int i = 0; i < Clients.Count; i++)
+                {
+                    if (Clients[i].Loggined)
+                    {
+                        result += Clients[i].ID + ";";
+                        result += Clients[i].UserName + ";";
+                        result += Clients[i].DesktopName;
+                        if (i != Clients.Count - 1)
+                            result += ';';
+                    }
+                }
+                SendAll(new MessageClass(client.ID, -1, Commands.List, 0, result));
+            }
+
+            if (message.Command == Commands.Login)
+            {
+                string[] com = message.GetStringPackage().Split(';');
+                client.UserName = com[0];
+                client.DesktopName = com[1];
+                client.Loggined = true;
+                client.SendMessage(new MessageClass(-1, client.ID, Commands.AcceptLogin, 0));
+                string result = "";
+                for (int i = 0; i < Clients.Count; i++)
+                {
+                    if (Clients[i].Loggined)
+                    {
+                        result += Clients[i].ID + ";";
+                        result += Clients[i].UserName + ";";
+                        result += Clients[i].DesktopName;
+                        if (i != Clients.Count - 1)
+                            result += ';';
+                    }
+                }
+                SendAll(new MessageClass(client.ID, -1, Commands.List, 0, result));
+            }
+
+            if (message.Command == Commands.RsaKey)
+            {
+                client.Secure.SetPublicKey(message.GetStringPackage());
+                client.SendMessage(new MessageClass(-1, client.ID, Commands.AesKey, 0, client.Secure.RsaEncrypt(client.Secure.AesKey)));
+                client.Secured = true;
+            }
+
+            if (message.Command == Commands.GetList)
+            {
+                string result = "";
+                for (int i = 0; i < Clients.Count; i++)
+                {
+                    if (Clients[i].Loggined)
+                    {
+                        result += Clients[i].ID + ";";
+                        result += Clients[i].UserName + ";";
+                        result += Clients[i].DesktopName;
+                        if (i != Clients.Count - 1)
+                            result += ';';
+                    }
+                }
+                client.SendMessage(new MessageClass(-1, client.ID, Commands.List, 0, result));
+            }
+
+            if (message.Command == Commands.KeyPass)
+            {
+                string pass = message.GetStringPackage();
+                using (var fs = new FileStream("data.txt", FileMode.Open, FileAccess.Read))
+                {
+                    using (var sr = new StreamReader(fs))
+                    {
+                        if (sr.ReadLine() == pass)
+                        {
+                            client.Admin = true;
+                            client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Admin"));
+                        }
+                        else if (sr.ReadLine() == pass)
+                        {
+                            client.Admin = true;
+                            client.Root = true;
+                            client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Root"));
+                        }
+                        else
+                        {
+                            client.Admin = false;
+                            client.Root = false;
+                            client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Simple"));
+                        }
+                    }
+                }
+            }
+
+            if (message.Command == Commands.ChangeName)
+            {
+                SendAll(new MessageClass(-1, client.ID, Commands.ChangeName, 0, message.Package));
+            }
+        }
+
+        private void SendAll(MessageClass message)
+        {
+            for (int i = 0; i < Clients.Count; i++)
+            {
+                if (Clients[i].Loggined && Clients[i].ID != message.Sender)
+                    Clients[i].SendMessage(message);
+            }
+        }
+
+        private ClientClass FindClass(int id)
+        {
+            for (int i = 0; i < Clients.Count; i++)
+            {
+                if (Clients[i].ID == id)
+                    return Clients[i];
+            }
+
+            return null;
+        }
+    }
+}
