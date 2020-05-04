@@ -38,117 +38,121 @@ namespace Server.Classes
 
         private void Client_AcceptMessage(ClientClass client, MessageClass message)
         {
-            if (message.Getter != -1)
+            try
             {
-                if (message.Command != Commands.HVideoModule)
+                if (message.Getter != -1)
                 {
-                    if (message.Command == Commands.RVideoModule && ((client.Admin && !FindClass(message.Getter).Admin) || client.Root))
-                        message.Command = Commands.HVideoModule;
-                    try
+                    if (message.Command != Commands.HVideoModule)
                     {
-                        FindClass(message.Getter).SendMessage(message);
-                    }
-                    catch { }
-                }
-            }
-
-            if (message.Command == Commands.Disconnect)
-            {
-                Clients.Remove(client);
-                string result = "";
-                for (int i = 0; i < Clients.Count; i++)
-                {
-                    if (Clients[i].Loggined)
-                    {
-                        result += Clients[i].ID + ";";
-                        result += Clients[i].UserName + ";";
-                        result += Clients[i].DesktopName;
-                        if (i != Clients.Count - 1)
-                            result += ';';
-                    }
-                }
-                SendAll(new MessageClass(client.ID, -1, Commands.List, 0, result));
-            }
-
-            if (message.Command == Commands.Login)
-            {
-                string[] com = message.GetStringPackage().Split(';');
-                client.UserName = com[0];
-                client.DesktopName = com[1];
-                client.Loggined = true;
-                client.SendMessage(new MessageClass(-1, client.ID, Commands.AcceptLogin, 0));
-                string result = "";
-                for (int i = 0; i < Clients.Count; i++)
-                {
-                    if (Clients[i].Loggined)
-                    {
-                        result += Clients[i].ID + ";";
-                        result += Clients[i].UserName + ";";
-                        result += Clients[i].DesktopName;
-                        if (i != Clients.Count - 1)
-                            result += ';';
-                    }
-                }
-                SendAll(new MessageClass(client.ID, -1, Commands.List, 0, result));
-            }
-
-            if (message.Command == Commands.RsaKey)
-            {
-                client.Secure.SetPublicKey(message.GetStringPackage());
-                client.SendMessage(new MessageClass(-1, client.ID, Commands.AesKey, 0, client.Secure.RsaEncrypt(client.Secure.AesKey)));
-                client.Secured = true;
-            }
-
-            if (message.Command == Commands.GetList)
-            {
-                string result = "";
-                for (int i = 0; i < Clients.Count; i++)
-                {
-                    if (Clients[i].Loggined)
-                    {
-                        result += Clients[i].ID + ";";
-                        result += Clients[i].UserName + ";";
-                        result += Clients[i].DesktopName;
-                        if (i != Clients.Count - 1)
-                            result += ';';
-                    }
-                }
-                client.SendMessage(new MessageClass(-1, client.ID, Commands.List, 0, result));
-            }
-
-            if (message.Command == Commands.KeyPass)
-            {
-                string pass = message.GetStringPackage();
-                using (var fs = new FileStream("data.txt", FileMode.Open, FileAccess.Read))
-                {
-                    using (var sr = new StreamReader(fs))
-                    {
-                        if (sr.ReadLine() == pass)
+                        if (message.Command == Commands.RVideoModule && ((client.Admin && !FindClass(message.Getter).Admin) || client.Root))
+                            message.Command = Commands.HVideoModule;
+                        try
                         {
-                            client.Admin = true;
-                            client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Admin"));
+                            FindClass(message.Getter).SendMessage(message);
                         }
-                        else if (sr.ReadLine() == pass)
+                        catch { }
+                    }
+                }
+
+                if (message.Command == Commands.Disconnect)
+                {
+                    Clients.Remove(client);
+                    string result = "";
+                    for (int i = 0; i < Clients.Count; i++)
+                    {
+                        if (Clients[i].Loggined)
                         {
-                            client.Admin = true;
-                            client.Root = true;
-                            client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Root"));
-                        }
-                        else
-                        {
-                            client.Admin = false;
-                            client.Root = false;
-                            client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Simple"));
+                            result += Clients[i].ID + ";";
+                            result += Clients[i].UserName + ";";
+                            result += Clients[i].DesktopName;
+                            if (i != Clients.Count - 1)
+                                result += ';';
                         }
                     }
+                    SendAll(new MessageClass(client.ID, -1, Commands.List, 0, result));
+                }
+
+                if (message.Command == Commands.Login)
+                {
+                    string[] com = message.GetStringPackage().Split(';');
+                    client.UserName = com[0];
+                    client.DesktopName = com[1];
+                    client.Loggined = true;
+                    client.SendMessage(new MessageClass(-1, client.ID, Commands.AcceptLogin, 0));
+                    string result = "";
+                    for (int i = 0; i < Clients.Count; i++)
+                    {
+                        if (Clients[i].Loggined)
+                        {
+                            result += Clients[i].ID + ";";
+                            result += Clients[i].UserName + ";";
+                            result += Clients[i].DesktopName;
+                            if (i != Clients.Count - 1)
+                                result += ';';
+                        }
+                    }
+                    SendAll(new MessageClass(client.ID, -1, Commands.List, 0, result));
+                }
+
+                if (message.Command == Commands.RsaKey)
+                {
+                    client.Secure.SetPublicKey(message.GetStringPackage());
+                    client.SendMessage(new MessageClass(-1, client.ID, Commands.AesKey, 0, client.Secure.RsaEncrypt(client.Secure.AesKey)));
+                    client.Secured = true;
+                }
+
+                if (message.Command == Commands.GetList)
+                {
+                    string result = "";
+                    for (int i = 0; i < Clients.Count; i++)
+                    {
+                        if (Clients[i].Loggined)
+                        {
+                            result += Clients[i].ID + ";";
+                            result += Clients[i].UserName + ";";
+                            result += Clients[i].DesktopName;
+                            if (i != Clients.Count - 1)
+                                result += ';';
+                        }
+                    }
+                    client.SendMessage(new MessageClass(-1, client.ID, Commands.List, 0, result));
+                }
+
+                if (message.Command == Commands.KeyPass)
+                {
+                    string pass = message.GetStringPackage();
+                    using (var fs = new FileStream("data.txt", FileMode.Open, FileAccess.Read))
+                    {
+                        using (var sr = new StreamReader(fs))
+                        {
+                            if (sr.ReadLine() == pass)
+                            {
+                                client.Admin = true;
+                                client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Admin"));
+                            }
+                            else if (sr.ReadLine() == pass)
+                            {
+                                client.Admin = true;
+                                client.Root = true;
+                                client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Root"));
+                            }
+                            else
+                            {
+                                client.Admin = false;
+                                client.Root = false;
+                                client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Simple"));
+                            }
+                        }
+                    }
+                }
+
+                if (message.Command == Commands.ChangeName)
+                {
+                    client.UserName = message.GetStringPackage();
+                    SendAll(new MessageClass(-1, client.ID, Commands.ChangeName, 0, message.Package));
                 }
             }
-
-            if (message.Command == Commands.ChangeName)
-            {
-                client.UserName = message.GetStringPackage();
-                SendAll(new MessageClass(-1, client.ID, Commands.ChangeName, 0, message.Package));
-            }
+            catch { }
         }
 
         private void SendAll(MessageClass message)

@@ -49,8 +49,8 @@ namespace Server.Classes
                 {
                     if (Client.Available > 0)
                     {
-                        LastActive = DateTime.Now;
                         AcceptMessage(this, ReciveMessage());
+                        LastActive = DateTime.Now;
                     }
                     else
                     {
@@ -68,7 +68,7 @@ namespace Server.Classes
         {
             while (Connected)
             {
-                if ((DateTime.Now - LastActive).TotalSeconds > 20)
+                if ((DateTime.Now - LastActive).TotalSeconds > 10)
                 {
                     Disconnect();
                 }
@@ -98,7 +98,6 @@ namespace Server.Classes
 
         public MessageClass ReciveMessage()
         {
-            LastActive = DateTime.Now;
             int count = BitConverter.ToInt32(Recive(4));
             if (Secured)
                 return new MessageClass(Secure.Decrypt(Recive(count)));
