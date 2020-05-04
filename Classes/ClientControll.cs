@@ -128,6 +128,7 @@ namespace Server.Classes
                             if (sr.ReadLine() == pass)
                             {
                                 client.Admin = true;
+                                client.Root = false;
                                 client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Admin"));
                             }
                             else if (sr.ReadLine() == pass)
