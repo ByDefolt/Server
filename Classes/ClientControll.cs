@@ -44,7 +44,11 @@ namespace Server.Classes
                 {
                     if (message.Command == Commands.RVideoModule && ((client.Admin && !FindClass(message.Getter).Admin) || client.Root))
                         message.Command = Commands.HVideoModule;
-                    FindClass(message.Getter).SendMessage(message);
+                    try
+                    {
+                        FindClass(message.Getter).SendMessage(message);
+                    }
+                    catch { }
                 }
             }
 

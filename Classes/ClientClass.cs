@@ -68,7 +68,7 @@ namespace Server.Classes
         {
             while (Connected)
             {
-                if ((DateTime.Now - LastActive).TotalSeconds > 10)
+                if ((DateTime.Now - LastActive).TotalSeconds > 20)
                 {
                     Disconnect();
                 }
@@ -81,7 +81,6 @@ namespace Server.Classes
 
         public void SendMessage(MessageClass message)
         {
-            LastActive = DateTime.Now;
             Send(Secure.Encrypt(message.GetBytes(), Secured));
         }
 
