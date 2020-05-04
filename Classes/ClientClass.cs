@@ -81,6 +81,7 @@ namespace Server.Classes
 
         public void SendMessage(MessageClass message)
         {
+            LastActive = DateTime.Now;
             Send(Secure.Encrypt(message.GetBytes(), Secured));
         }
 
@@ -98,6 +99,7 @@ namespace Server.Classes
 
         public MessageClass ReciveMessage()
         {
+            LastActive = DateTime.Now;
             int count = BitConverter.ToInt32(Recive(4));
             if (Secured)
                 return new MessageClass(Secure.Decrypt(Recive(count)));

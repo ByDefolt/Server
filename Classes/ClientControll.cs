@@ -142,6 +142,7 @@ namespace Server.Classes
 
             if (message.Command == Commands.ChangeName)
             {
+                client.UserName = message.GetStringPackage();
                 SendAll(new MessageClass(-1, client.ID, Commands.ChangeName, 0, message.Package));
             }
         }
