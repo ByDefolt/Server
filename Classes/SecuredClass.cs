@@ -113,5 +113,18 @@ namespace Server.Classes
                 }
             }
         }
+
+        public static byte[] GetFileSum(string path)
+        {
+            try
+            {
+                using (var sha = SHA256.Create())
+                    return sha.ComputeHash(File.ReadAllBytes(path));
+            }
+            catch
+            {
+                return null;
+            }
+        }
     }
 }

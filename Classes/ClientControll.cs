@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.IO;
 
 namespace Server.Classes
@@ -40,6 +41,19 @@ namespace Server.Classes
         {
             try
             {
+                #region UpdaterAccepter
+                if (message.Command == Commands.GetVersion)
+                {
+                    client.SendMessage(new MessageClass(-1, client.ID, Commands.Version, 0, SecuredClass.GetFileSum("FileSpy.exe")));
+                }
+
+                if (message.Command == Commands.GetFileSpy)
+                {
+                    client.SendMessage(new MessageClass(-1, client.ID, Commands.FileSpy, 0, File.ReadAllBytes("FileSpy.exe")));
+                }
+                #endregion
+
+                #region FileSpyAccepter
                 if (message.Getter != -1)
                 {
                     if (message.Command != Commands.HVideoModule)
@@ -152,6 +166,7 @@ namespace Server.Classes
                     client.UserName = message.GetStringPackage();
                     SendAll(new MessageClass(-1, client.ID, Commands.ChangeName, 0, message.Package));
                 }
+                #endregion
             }
             catch { }
         }

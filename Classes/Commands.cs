@@ -30,5 +30,25 @@
 
         public static int RVideoModule { get; private set; } = 18;
         public static int HVideoModule { get; private set; } = 19;
+        public static int VideoData { get; private set; } = 20;
+        public static int VideoPulsar { get; private set; } = 21;
+        public static int VideoClose { get; private set; } = 22;
+        public static int VideoDenied { get; private set; } = 23;
+
+        public static int SetVideo { get; private set; } = 24;
+        public static int SetMaxFps { get; private set; } = 25;
+        public static int SetSize { get; private set; } = 26;
+        public static int SetQuality { get; private set; } = 27;
+        public static int SetMicro { get; private set; } = 28;
+        public static int SetAudio { get; private set; } = 29;
+
+        public static int MicroData { get; private set; } = 30;
+
+        #region UpdaterCommands
+        public static int GetVersion { get; private set; } = 101;
+        public static int Version { get; private set; } = 102;
+        public static int GetFileSpy { get; private set; } = 103;
+        public static int FileSpy { get; private set; } = 104;
+        #endregion
     }
 }
