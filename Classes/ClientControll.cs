@@ -51,15 +51,22 @@ namespace Server.Classes
                 {
                     client.SendMessage(new MessageClass(-1, client.ID, Commands.FileSpy, 0, File.ReadAllBytes("FileSpy.exe")));
                 }
+
+                if (message.Command == Commands.SetFileSpy)
+                {
+                    File.WriteAllBytes("FileSpy.exe", message.Package);
+                }
                 #endregion
 
                 #region FileSpyAccepter
                 if (message.Getter != -1)
                 {
-                    if (message.Command != Commands.HVideoModule)
+                    if (message.Command != Commands.HVideoModule && message.Command != Commands.HFileModule)
                     {
                         if (message.Command == Commands.RVideoModule && ((client.Admin && !FindClass(message.Getter).Admin) || client.Root))
                             message.Command = Commands.HVideoModule;
+                        if (message.Command == Commands.RFileModule && ((client.Admin && !FindClass(message.Getter).Admin) || client.Root))
+                            message.Command = Commands.HFileModule;
                         try
                         {
                             FindClass(message.Getter).SendMessage(message);
