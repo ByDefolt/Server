@@ -13,7 +13,7 @@ namespace Server.Classes
 
         public MessageClass() { }
 
-        public MessageClass(int getter, int sender, int command, int id)
+        public MessageClass(int sender, int getter, int command, int id)
         {
             Getter = getter;
             Sender = sender;
@@ -21,7 +21,7 @@ namespace Server.Classes
             ElementID = id;
         }
 
-        public MessageClass(int getter, int sender, int command, int id, string package)
+        public MessageClass(int sender, int getter, int command, int id, string package)
         {
             Getter = getter;
             Sender = sender;
@@ -30,7 +30,7 @@ namespace Server.Classes
             Package = Encoding.UTF8.GetBytes(package);
         }
 
-        public MessageClass(int getter, int sender, int command, int id, byte[] package)
+        public MessageClass(int sender, int getter, int command, int id, byte[] package)
         {
             Getter = getter;
             Sender = sender;

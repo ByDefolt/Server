@@ -9,9 +9,9 @@ namespace Server.Classes
 {
     class ClientClass
     {
-        public int ID { get; private set; }
-        public string UserName { get; private set; }
-        public string DesktopName { get; private set; }
+        public int ID { get; set; }
+        public string UserName { get; set; }
+        public string DesktopName { get; set; }
         public bool Connected { get; private set; }
 
         public bool Secured { get; set; }
