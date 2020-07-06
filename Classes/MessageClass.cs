@@ -5,35 +5,35 @@ namespace Server.Classes
 {
     class MessageClass
     {
-        public int Sender { get; set; }
         public int Getter { get; set; }
+        public int Sender { get; set; }
         public int Command { get; set; }
         public int ElementID { get; set; }
         public byte[] Package { get; set; }
 
         public MessageClass() { }
 
-        public MessageClass(int sender, int getter, int command, int id)
+        public MessageClass(int getter, int sender, int command, int id)
         {
-            Sender = sender;
             Getter = getter;
+            Sender = sender;
             Command = command;
             ElementID = id;
         }
 
-        public MessageClass(int sender, int getter, int command, int id, string package)
+        public MessageClass(int getter, int sender, int command, int id, string package)
         {
-            Sender = sender;
             Getter = getter;
+            Sender = sender;
             Command = command;
             ElementID = id;
             Package = Encoding.UTF8.GetBytes(package);
         }
 
-        public MessageClass(int sender, int getter, int command, int id, byte[] package)
+        public MessageClass(int getter, int sender, int command, int id, byte[] package)
         {
-            Sender = sender;
             Getter = getter;
+            Sender = sender;
             Command = command;
             ElementID = id;
             Package = package;
@@ -46,8 +46,8 @@ namespace Server.Classes
                 {
                     using (var br = new BinaryReader(ms))
                     {
-                        Sender = br.ReadInt32();
                         Getter = br.ReadInt32();
+                        Sender = br.ReadInt32();
                         Command = br.ReadInt32();
                         ElementID = br.ReadInt32();
                         if (buffer.Length > 16)
