@@ -10,15 +10,17 @@ namespace Server.Classes
     class ClientClass
     {
         public int ID { get; set; }
-        public bool Connected { get; set; }
-        public bool Loggined { get; set; }
-        public bool Secured { get; set; }
-        public bool Admin { get; set; }
-        public bool Root { get; set; }
-        public DateTime LastActive { get; set; }
-
         public string UserName { get; set; }
         public string DesktopName { get; set; }
+        public bool Connected { get; private set; }
+
+        public bool Secured { get; set; }
+        public bool Loggined { get; set; }
+        public bool Admin { get; set; }
+        public bool Root { get; set; }
+        public bool Audit { get; set; }
+
+        public DateTime LastActive { get; set; }
 
         public delegate void MessageHandler(ClientClass client, MessageClass message);
         public event MessageHandler AcceptMessage;
