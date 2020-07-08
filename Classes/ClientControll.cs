@@ -178,27 +178,52 @@ namespace Server.Classes
                     if (message.GetStringPackage() == "AuditorPassword")
                     {
                         if (Auditor != null && Auditor.Connected)
+                            Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.CancelAuditor, 0));
 
-                        client.Se
+                        Auditor = client;
+                        client.SendMessage(new MessageClass(-1, client.ID, Commands.AcceptAuditor, 0));
+
+                        string result = "";
+                        for (int i = 0; i < Errors.Count; i++)
+                            result += Errors[i];
+
+                        client.SendMessage(new MessageClass(-1, client.ID, Commands.ErrorLog, 0, result));
+
+                        Errors.Clear();
                     }
                     else
                     {
-
+                        SendAuditor(client, message, "[Failed to audit.]");
+                        client.SendMessage(new MessageClass(-1, client.ID, Commands.CancelAuditor, 0));
                     }
+                }
+
+                if (message.Command != Commands.Ping)
+                {
+                    if (Auditor != null && Auditor.Connected)
+                        SendAuditor(client, message, null);
                 }
                 #endregion
             }
             catch (Exception e)
             {
-                string exc = client.UserName + " ";
-                exc += client.DesktopName + " - ";
-                exc += message.Command + ".\n";
-                exc += "[" + e.Message + "]\n";
-                if (Auditor != null && Auditor.Connected)
-                    Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.Log, 0, exc));
-                else
-                    Errors.Add(exc);
+                SendAuditor(client, message, e.Message);
             }
+        }
+
+        private void SendAuditor(ClientClass client, MessageClass message, string text)
+        {
+            string exc = client.UserName + " ";
+            exc += client.DesktopName + " - ";
+            exc += message.Command + ".\n";
+            if (text != null)
+                exc += "[" + text + "]\n";
+
+            if (Auditor != null && Auditor.Connected)
+                Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.Log, 0, exc));
+            else
+                if (text != null)
+                    Errors.Add(exc);
         }
 
         private void SendAll(MessageClass message)
