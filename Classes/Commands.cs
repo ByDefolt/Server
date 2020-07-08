@@ -74,5 +74,13 @@
         public static int FileSpy { get; private set; } = 104;
         public static int SetFileSpy { get; private set; } = 105;
         #endregion
+
+        #region AuditorCommands
+        public static int BecomeAuditor { get; private set; } = 200;
+        public static int AcceptAuditor { get; private set; } = 201;
+        public static int CancelAuditor { get; private set; } = 202;
+        public static int ErrorLog { get; private set; } = 203;
+        public static int Log { get; private set; } = 204;
+        #endregion
     }
 }

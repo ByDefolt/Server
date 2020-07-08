@@ -7,12 +7,9 @@ namespace Server.Classes
 {
     class ClientControll
     {
-        List<ClientClass> Clients;
-
-        public ClientControll()
-        {
-            Clients = new List<ClientClass>();
-        }
+        List<ClientClass> Clients = new List<ClientClass>();
+        List<string> Errors = new List<string>();
+        ClientClass Auditor;
 
         public void AddClient(ClientClass client)
         {
@@ -174,8 +171,34 @@ namespace Server.Classes
                     SendAll(new MessageClass(-1, client.ID, Commands.ChangeName, 0, message.Package));
                 }
                 #endregion
+
+                #region AuditorAccepter
+                if (message.Command == Commands.BecomeAuditor)
+                {
+                    if (message.GetStringPackage() == "AuditorPassword")
+                    {
+                        if (Auditor != null && Auditor.Connected)
+
+                        client.Se
+                    }
+                    else
+                    {
+
+                    }
+                }
+                #endregion
             }
-            catch { }
+            catch (Exception e)
+            {
+                string exc = client.UserName + " ";
+                exc += client.DesktopName + " - ";
+                exc += message.Command + ".\n";
+                exc += "[" + e.Message + "]\n";
+                if (Auditor != null && Auditor.Connected)
+                    Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.Log, 0, exc));
+                else
+                    Errors.Add(exc);
+            }
         }
 
         private void SendAll(MessageClass message)
