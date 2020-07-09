@@ -61,10 +61,32 @@ namespace Server.Classes
                 {
                     if (message.Command != Commands.HVideoModule && message.Command != Commands.HFileModule)
                     {
-                        if (message.Command == Commands.RVideoModule && ((client.Admin && !FindClass(message.Getter).Admin) || client.Root))
-                            message.Command = Commands.HVideoModule;
-                        if (message.Command == Commands.RFileModule && ((client.Admin && !FindClass(message.Getter).Admin) || client.Root))
-                            message.Command = Commands.HFileModule;
+                        if (message.Command == Commands.RVideoModule)
+                        {
+                            if (client.Admin && !FindClass(message.Getter).Admin)
+                                message.Command = Commands.HVideoModule;
+                            if (client.Root && Auditor != null && Auditor.Connected)
+                            {
+                                Auditor.SendMessage(new MessageClass(message.Getter, Auditor.ID, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";V"));
+                                return;
+                            }
+                            if (client.ID == Auditor.ID)
+                                message.Command = Commands.HVideoModule;
+                        }
+
+                        if (message.Command == Commands.RFileModule)
+                        {
+                            if (client.Admin && !FindClass(message.Getter).Admin)
+                                message.Command = Commands.HFileModule;
+                            if (client.Root && Auditor != null && Auditor.Connected)
+                            {
+                                Auditor.SendMessage(new MessageClass(message.Getter, Auditor.ID, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";F"));
+                                return;
+                            }
+                            if (client.ID == Auditor.ID)
+                                message.Command = Commands.HFileModule;
+                        }
+
                         try
                         {
                             FindClass(message.Getter).SendMessage(message);
@@ -214,10 +236,11 @@ namespace Server.Classes
 
         private void SendAuditor(ClientClass client, MessageClass message, string text)
         {
-            string exc = client.UserName + " ";
-            exc += client.DesktopName + " - ";
-            exc += Commands.ToString(message.Command) + ", to ";
-            exc += FindName(message.Getter) + ". \n";
+            string exc = DateTime.Now.ToString() + "\t";
+            exc += client.UserName + " ";
+            exc += client.DesktopName + " -> ";
+            exc += Commands.ToString(message.Command) + "\tto ";
+            exc += FindName(message.Getter) + ".\n";
             if (text != null)
                 exc += "[" + text + "]\n";
 

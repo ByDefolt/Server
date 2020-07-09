@@ -83,6 +83,7 @@ namespace Server.Classes
         public static int CancelAuditor { get; private set; } = 202;
         public static int ErrorLog { get; private set; } = 203;
         public static int Log { get; private set; } = 204;
+        public static int Answer { get; private set; } = 205;
         #endregion
 
         public static string ToString(int command)
@@ -90,25 +91,33 @@ namespace Server.Classes
             if (command == BecomeAuditor)
                 return "Become auditor";
             if (command == Disconnect)
-                return "Disconnected";
+                return "Disconnected\t";
             if (command == Login)
-                return "Login";
+                return "Logined\t";
             if (command == KeyPass)
-                return "Password";
+                return "Password\t";
             if (command == ChangeName)
-                return "Change name";
+                return "Change name\t";
             if (command == RFileSend)
                 return "Request file send";
             if (command == AcceptFile)
-                return "File accepted";
+                return "File accepted\t";
             if (command == CancelFile)
-                return "File canceled";
+                return "File canceled\t";
+            if (command == FileDone)
+                return "File done\t";
             if (command == RVideoModule)
                 return "Request VideoModule";
             if (command == HVideoModule)
                 return "Hidden VideoModule";
             if (command == VideoDenied)
                 return "VideoModule canceled";
+            if (command == RFileModule)
+                return "Request FileModule";
+            if (command == HFileModule)
+                return "Hidden FileModule";
+            if (command == FileMDenied)
+                return "FileModule canceled";
 
             return "[NN]";
         }
