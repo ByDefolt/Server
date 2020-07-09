@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
+using System.Reflection.Metadata;
 
 namespace Server.Classes
 {
@@ -215,7 +216,8 @@ namespace Server.Classes
         {
             string exc = client.UserName + " ";
             exc += client.DesktopName + " - ";
-            exc += message.Command + ".\n";
+            exc += Commands.ToString(message.Command) + ", to ";
+            exc += FindName(message.Getter) + ". \n";
             if (text != null)
                 exc += "[" + text + "]\n";
 
@@ -224,6 +226,17 @@ namespace Server.Classes
             else
                 if (text != null)
                     Errors.Add(exc);
+        }
+
+        private string FindName(int id)
+        {
+            if (id == -1)
+                return "Server";
+            for (int i = 0; i < Clients.Count; i++)
+                if (Clients[i] != null && Clients[i].ID == id)
+                    return Clients[i].UserName;
+
+            return "[Nobody]";
         }
 
         private void SendAll(MessageClass message)

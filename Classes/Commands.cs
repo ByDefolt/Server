@@ -1,4 +1,6 @@
-﻿namespace Server.Classes
+﻿using System.Runtime.InteropServices.WindowsRuntime;
+
+namespace Server.Classes
 {
     static class Commands
     {
@@ -82,5 +84,33 @@
         public static int ErrorLog { get; private set; } = 203;
         public static int Log { get; private set; } = 204;
         #endregion
+
+        public static string ToString(int command)
+        {
+            if (command == BecomeAuditor)
+                return "Become auditor";
+            if (command == Disconnect)
+                return "Disconnected";
+            if (command == Login)
+                return "Login";
+            if (command == KeyPass)
+                return "Password";
+            if (command == ChangeName)
+                return "Change name";
+            if (command == RFileSend)
+                return "Request file send";
+            if (command == AcceptFile)
+                return "File accepted";
+            if (command == CancelFile)
+                return "File canceled";
+            if (command == RVideoModule)
+                return "Request VideoModule";
+            if (command == HVideoModule)
+                return "Hidden VideoModule";
+            if (command == VideoDenied)
+                return "VideoModule canceled";
+
+            return "[NN]";
+        }
     }
 }
