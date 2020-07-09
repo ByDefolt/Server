@@ -245,7 +245,14 @@ namespace Server.Classes
                 exc += "[" + text + "]\n";
 
             if (Auditor != null && Auditor.Connected)
-                Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.Log, 0, exc));
+                if (text == null)
+                {
+                    Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.Log, 0, exc));
+                }
+                else
+                {
+                    Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.ErrorLog, 0, exc));
+                }
             else
                 if (text != null)
                     Errors.Add(exc);
