@@ -84,6 +84,8 @@ namespace Server.Classes
         public static int ErrorLog { get; private set; } = 203;
         public static int Log { get; private set; } = 204;
         public static int Answer { get; private set; } = 205;
+        public static int BugReport { get; private set; } = 206;
+        public static int BugLog { get; private set; } = 207;
         #endregion
 
         public static string ToString(int command)
@@ -118,6 +120,8 @@ namespace Server.Classes
                 return "Hidden FileModule";
             if (command == FileMDenied)
                 return "FileModule canceled";
+            if (command == BugReport)
+                return "Bug report";
 
             return "[NN]";
         }

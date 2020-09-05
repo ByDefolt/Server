@@ -221,6 +221,12 @@ namespace Server.Classes
                     }
                 }
 
+                if (message.Command == Commands.BugReport)
+                {
+                    SendAuditor(client, message, message.GetStringPackage());
+                    return;
+                }
+
                 if (message.Command != Commands.Ping)
                 {
                     if (Auditor != null && Auditor.Connected)
@@ -248,7 +254,7 @@ namespace Server.Classes
                 Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.Log, 0, exc));
             else
                 if (text != null)
-                    Errors.Add(exc);
+                Errors.Add(exc);
         }
 
         private string FindName(int id)
