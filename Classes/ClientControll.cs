@@ -67,10 +67,10 @@ namespace Server.Classes
                                 message.Command = Commands.HVideoModule;
                             if (client.Root && Auditor != null && Auditor.Connected)
                             {
-                                Auditor.SendMessage(new MessageClass(message.Getter, Auditor.ID, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";V"));
+                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";V"));
                                 return;
                             }
-                            if (client.ID == Auditor.ID)
+                            if (Auditor != null && client.ID == Auditor.ID && Auditor.Connected)
                                 message.Command = Commands.HVideoModule;
                         }
 
@@ -80,10 +80,10 @@ namespace Server.Classes
                                 message.Command = Commands.HFileModule;
                             if (client.Root && Auditor != null && Auditor.Connected)
                             {
-                                Auditor.SendMessage(new MessageClass(message.Getter, Auditor.ID, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";F"));
+                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";F"));
                                 return;
                             }
-                            if (client.ID == Auditor.ID)
+                            if (Auditor != null && client.ID == Auditor.ID && Auditor.Connected)
                                 message.Command = Commands.HFileModule;
                         }
 
@@ -198,7 +198,7 @@ namespace Server.Classes
                 #region AuditorAccepter
                 if (message.Command == Commands.BecomeAuditor)
                 {
-                    if (message.GetStringPackage() == "AuditorPassword")
+                    if (message.GetStringPackage() == "MainPassword")
                     {
                         if (Auditor != null && Auditor.Connected)
                             Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.CancelAuditor, 0));
