@@ -125,11 +125,11 @@ namespace Server.Classes
                     {
                         if (Clients[i].Loggined)
                         {
+                            if (result != "")
+                                result += ';';
                             result += Clients[i].ID + ";";
                             result += Clients[i].UserName + ";";
                             result += Clients[i].DesktopName;
-                            if (i != Clients.Count - 1)
-                                result += ';';
                         }
                     }
                     SendAll(new MessageClass(client.ID, -1, Commands.List, 0, result));
