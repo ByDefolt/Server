@@ -12,10 +12,8 @@ namespace Server.Classes
         List<string> Errors = new List<string>();
         ClientClass Auditor;
 
-        public void AddClient(ClientClass client)
+        public void AddClient(ConnectionClass client)
         {
-            Clients.Add(client);
-
             Random r = new Random();
             int id = -1;
             bool ok = true;
@@ -29,10 +27,6 @@ namespace Server.Classes
                         ok = true;
                 }
             }
-
-            client.ID = id;
-            client.AcceptMessage += Client_AcceptMessage;
-            client.Start();
         }
 
         private void Client_AcceptMessage(ClientClass client, MessageClass message)

@@ -1,4 +1,6 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
+using System.Runtime.Serialization.Formatters.Binary;
 using System.Text;
 
 namespace Server.Classes
@@ -9,6 +11,7 @@ namespace Server.Classes
         public int Sender { get; set; }
         public int Command { get; set; }
         public int ElementID { get; set; }
+        public byte[] Cookie { get; set; }
         public byte[] Package { get; set; }
 
         public MessageClass() { }
@@ -19,6 +22,7 @@ namespace Server.Classes
             Sender = sender;
             Command = command;
             ElementID = id;
+            Package = null;
         }
 
         public MessageClass(int sender, int getter, int command, int id, string package)
@@ -39,43 +43,28 @@ namespace Server.Classes
             Package = package;
         }
 
-        public MessageClass(byte[] buffer)
-        {
-            if (buffer.Length != 4)
-                using (var ms = new MemoryStream(buffer))
-                {
-                    using (var br = new BinaryReader(ms))
-                    {
-                        Getter = br.ReadInt32();
-                        Sender = br.ReadInt32();
-                        Command = br.ReadInt32();
-                        ElementID = br.ReadInt32();
-                        if (buffer.Length > 16)
-                            Package = br.ReadBytes(buffer.Length - 16);
-                    }
-                }
-        }
-
-        public string GetStringPackage()
+        public override string ToString()
         {
             return Encoding.UTF8.GetString(Package);
         }
 
-        public byte[] GetBytes()
+        public static byte[] ToBytes(MessageClass message)
         {
             using (var ms = new MemoryStream())
             {
-                using (var bw = new BinaryWriter(ms))
-                {
-                    bw.Write(Getter);
-                    bw.Write(Sender);
-                    bw.Write(Command);
-                    bw.Write(ElementID);
-                    if (Package != null)
-                        bw.Write(Package);
-                }
+                new BinaryFormatter().Serialize(ms, message);
+
+                ms.Seek(0, SeekOrigin.Begin);
+                ms.Write(BitConverter.GetBytes(ms.ToArray().Length), 0, sizeof(int));
+
                 return ms.ToArray();
             }
+        }
+
+        public static MessageClass FromBytes(byte[] data)
+        {
+            using (var ms = new MemoryStream(data))
+                return new BinaryFormatter().Deserialize(ms) as MessageClass;
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.IO.Compression;
 using System.Security.Cryptography;
 
 namespace Server.Classes
@@ -46,44 +47,32 @@ namespace Server.Classes
             AesKey = key;
         }
 
-        public byte[] Encrypt(byte[] data, bool secured)
+        public byte[] Encrypt(byte[] data)
         {
-            if (secured)
+            using (var aes = Aes.Create())
             {
-                using (var aes = Aes.Create())
-                {
-                    aes.GenerateIV();
-                    aes.Key = AesKey;
+                aes.GenerateIV();
+                aes.Key = AesKey;
 
-                    var crypto = aes.CreateEncryptor(aes.Key, aes.IV);
-                    using (var ms = new MemoryStream())
-                    {
-                        ms.Write(aes.IV, 0, aes.IV.Length);
-                        using (var cs = new CryptoStream(ms, crypto, CryptoStreamMode.Write))
-                        {
-                            cs.Write(BitConverter.GetBytes(data.Length), 0, 4);
-                            cs.Write(data, 0, data.Length);
-                        }
-
-                        byte[] enc = ms.ToArray();
-
-                        using (var ms1 = new MemoryStream())
-                        {
-                            ms1.Write(BitConverter.GetBytes(enc.Length), 0, 4);
-                            ms1.Write(enc, 0, enc.Length);
-
-                            return ms1.ToArray();
-                        }
-                    }
-                }
-            }
-            else
-            {
+                var crypto = aes.CreateEncryptor(aes.Key, aes.IV);
                 using (var ms = new MemoryStream())
                 {
-                    ms.Write(BitConverter.GetBytes(data.Length), 0, 4);
-                    ms.Write(data, 0, data.Length);
-                    return ms.ToArray();
+                    ms.Write(aes.IV, 0, aes.IV.Length);
+                    using (var cs = new CryptoStream(ms, crypto, CryptoStreamMode.Write))
+                    {
+                        //cs.Write(BitConverter.GetBytes(data.Length), 0, 4);
+                        cs.Write(data, 0, data.Length);
+                    }
+
+                    byte[] enc = ms.ToArray();
+
+                    using (var ms1 = new MemoryStream())
+                    {
+                        ms1.Write(BitConverter.GetBytes(enc.Length), 0, 4);
+                        ms1.Write(enc, 0, enc.Length);
+
+                        return ms1.ToArray();
+                    }
                 }
             }
         }
@@ -114,17 +103,37 @@ namespace Server.Classes
             }
         }
 
-        public static byte[] GetFileSum(string path)
+        public static byte[] Zipper(byte[] bump)
         {
-            try
+            using (MemoryStream stream = new MemoryStream())
             {
-                using (var sha = SHA256.Create())
-                    return sha.ComputeHash(File.ReadAllBytes(path));
+                using (GZipStream zip = new GZipStream(stream, CompressionMode.Compress))
+                {
+                    zip.Write(bump, 0, bump.Length);
+                }
+                bump = stream.ToArray();
             }
-            catch
+
+            return bump;
+        }
+
+        public static byte[] UnZipper(byte[] data)
+        {
+            byte[] source = null;
+            using (var fRead = new MemoryStream(data))
+            using (var fWrite = new MemoryStream())
+            using (var gzip = new GZipStream(fRead, CompressionMode.Decompress))
             {
-                return null;
+                var buffer = new byte[4096];
+                int readed = 0;
+
+                while ((readed = gzip.Read(buffer, 0, buffer.Length)) != 0)
+                    fWrite.Write(buffer, 0, readed);
+
+                source = fWrite.ToArray();
             }
+
+            return source;
         }
     }
 }
