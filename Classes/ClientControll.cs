@@ -67,10 +67,10 @@ namespace Server.Classes
                                 message.Command = Commands.HVideoModule;
                             if (client.Root && Auditor != null && Auditor.Connected)
                             {
-                                Auditor.SendMessage(new MessageClass(message.Getter, Auditor.ID, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";V"));
+                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";V"));
                                 return;
                             }
-                            if (client.ID == Auditor.ID)
+                            if (Auditor != null && client.ID == Auditor.ID && Auditor.Connected)
                                 message.Command = Commands.HVideoModule;
                         }
 
@@ -80,10 +80,10 @@ namespace Server.Classes
                                 message.Command = Commands.HFileModule;
                             if (client.Root && Auditor != null && Auditor.Connected)
                             {
-                                Auditor.SendMessage(new MessageClass(message.Getter, Auditor.ID, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";F"));
+                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";F"));
                                 return;
                             }
-                            if (client.ID == Auditor.ID)
+                            if (Auditor != null && client.ID == Auditor.ID && Auditor.Connected)
                                 message.Command = Commands.HFileModule;
                         }
 
@@ -125,11 +125,11 @@ namespace Server.Classes
                     {
                         if (Clients[i].Loggined)
                         {
+                            if (result != "")
+                                result += ';';
                             result += Clients[i].ID + ";";
                             result += Clients[i].UserName + ";";
                             result += Clients[i].DesktopName;
-                            if (i != Clients.Count - 1)
-                                result += ';';
                         }
                     }
                     SendAll(new MessageClass(client.ID, -1, Commands.List, 0, result));
@@ -198,7 +198,7 @@ namespace Server.Classes
                 #region AuditorAccepter
                 if (message.Command == Commands.BecomeAuditor)
                 {
-                    if (message.GetStringPackage() == "AuditorPassword")
+                    if (message.GetStringPackage() == "MainPassword")
                     {
                         if (Auditor != null && Auditor.Connected)
                             Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.CancelAuditor, 0));
@@ -219,6 +219,12 @@ namespace Server.Classes
                         SendAuditor(client, message, "[Failed to audit.]");
                         client.SendMessage(new MessageClass(-1, client.ID, Commands.CancelAuditor, 0));
                     }
+                }
+
+                if (message.Command == Commands.BugReport)
+                {
+                    SendAuditor(client, message, message.GetStringPackage());
+                    return;
                 }
 
                 if (message.Command != Commands.Ping)
@@ -255,7 +261,7 @@ namespace Server.Classes
                 }
             else
                 if (text != null)
-                    Errors.Add(exc);
+                Errors.Add(exc);
         }
 
         private string FindName(int id)
