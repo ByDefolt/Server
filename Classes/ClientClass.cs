@@ -76,7 +76,7 @@ namespace Server.Classes
                 }
                 else
                 {
-                    Thread.Sleep(1);
+                    Thread.Sleep(500);
                 }
             }
         }
