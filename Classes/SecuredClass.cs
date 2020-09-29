@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 
 namespace Server.Classes
 {
-    class SecuredClass
+    public class SecuredClass
     {
         public byte[] AesKey;
 
@@ -134,6 +134,19 @@ namespace Server.Classes
             }
 
             return source;
+        }
+
+        public static byte[] GetFileSum(string path)
+        {
+            try
+            {
+                using (var sha = SHA256.Create())
+                    return sha.ComputeHash(File.ReadAllBytes(path));
+            }
+            catch
+            {
+                return null;
+            }
         }
     }
 }

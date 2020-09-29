@@ -11,10 +11,11 @@ namespace Server.Classes
         public bool Connected { get; set; }
         public bool Secured { get; set; }
 
-        SecuredClass Secure = new SecuredClass();
+        public SecuredClass Secure { get; set; } = new SecuredClass();
         Socket Client = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 
         public event EventHandler<MessageClass> Receive;
+        public event EventHandler Closed;
 
         public ConnectionClass(Socket client)
         {
@@ -22,6 +23,7 @@ namespace Server.Classes
             Client = client;
 
             Task.Run(Listener);
+            Task.Run(Pulsar);
         }
 
         private void Listener()
@@ -39,6 +41,15 @@ namespace Server.Classes
                 {
                     Disconnect();
                 }
+            }
+        }
+
+        private void Pulsar()
+        {
+            while (Connected)
+            {
+                SendMessage(new MessageClass(-1, 0, Commands.Ping, 0));
+                Thread.Sleep(4000);
             }
         }
 
@@ -128,7 +139,7 @@ namespace Server.Classes
                 Secured = false;
                 Client.Dispose();
 
-                Receive(this, new MessageClass(-1, -1, Commands.Disconnect, 0));
+                Closed(this, EventArgs.Empty);
             }
         }
     }

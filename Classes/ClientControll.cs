@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using System.Reflection.Metadata;
+using System.Runtime.Serialization.Formatters.Binary;
 
 namespace Server.Classes
 {
@@ -13,6 +14,11 @@ namespace Server.Classes
         ClientClass Auditor;
 
         public void AddClient(ConnectionClass client)
+        {
+            client.Receive += Client_Receive;
+        }
+
+        private int GetID()
         {
             Random r = new Random();
             int id = -1;
@@ -27,26 +33,48 @@ namespace Server.Classes
                         ok = true;
                 }
             }
+
+            return id;
         }
 
-        private void Client_AcceptMessage(ClientClass client, MessageClass message)
+        private byte[] GetCookie()
         {
+            Random r = new Random();
+            byte[] result = new byte[16];
+
+            for (int i = 0; i < result.Length; i++)
+                result[i] = (byte)r.Next(0, 255);
+
+            return result;
+        }
+
+        private byte[] GetList()
+        {
+            ListHandler result = new ListHandler();
+            for (int i = 0; i < Clients.Count; i++)
+                result.Add(Clients[i]);
+
+            using (var ms = new MemoryStream())
+            {
+                new BinaryFormatter().Serialize(ms, result);
+                return ms.ToArray();
+            }
+        }
+
+        private void Client_Receive(object sender, MessageClass message)
+        {
+            var client = sender as ConnectionClass;
             try
             {
                 #region UpdaterAccepter
                 if (message.Command == Commands.GetVersion)
                 {
-                    client.SendMessage(new MessageClass(-1, client.ID, Commands.Version, 0, SecuredClass.GetFileSum("FileSpy.exe")));
+                    client.SendMessage(new MessageClass(-1, 0, Commands.Version, 0, SecuredClass.GetFileSum("FileSpy.exe")));
                 }
 
                 if (message.Command == Commands.GetFileSpy)
                 {
-                    client.SendMessage(new MessageClass(-1, client.ID, Commands.FileSpy, 0, File.ReadAllBytes("FileSpy.exe")));
-                }
-
-                if (message.Command == Commands.SetFileSpy)
-                {
-                    File.WriteAllBytes("FileSpy.exe", message.Package);
+                    client.SendMessage(new MessageClass(-1, 0, Commands.FileSpy, 0, File.ReadAllBytes("FileSpy.exe")));
                 }
                 #endregion
 
@@ -89,73 +117,41 @@ namespace Server.Classes
                     }
                 }
 
-                if (message.Command == Commands.Disconnect)
-                {
-                    Clients.Remove(client);
-                    string result = "";
-                    for (int i = 0; i < Clients.Count; i++)
-                    {
-                        if (Clients[i].Loggined)
-                        {
-                            result += Clients[i].ID + ";";
-                            result += Clients[i].UserName + ";";
-                            result += Clients[i].DesktopName;
-                            if (i != Clients.Count - 1)
-                                result += ';';
-                        }
-                    }
-                    SendAll(new MessageClass(client.ID, -1, Commands.List, 0, result));
-                }
-
                 if (message.Command == Commands.Login)
                 {
-                    string[] com = message.GetStringPackage().Split(';');
-                    client.UserName = com[0];
-                    client.DesktopName = com[1];
-                    client.Loggined = true;
-                    client.SendMessage(new MessageClass(-1, client.ID, Commands.AcceptLogin, 0));
-                    string result = "";
-                    for (int i = 0; i < Clients.Count; i++)
+                    if (message.Cookie != null)
                     {
-                        if (Clients[i].Loggined)
+                        var log = FindClass(message.Sender, message.Cookie);
+                        if (log != null)
                         {
-                            if (result != "")
-                                result += ';';
-                            result += Clients[i].ID + ";";
-                            result += Clients[i].UserName + ";";
-                            result += Clients[i].DesktopName;
+                            log.AddConnection(client);
+                            return;
                         }
                     }
-                    SendAll(new MessageClass(client.ID, -1, Commands.List, 0, result));
+
+                    string[] com = message.ToString().Split(';');
+                    var login = new ClientClass(client, GetID(), GetCookie(), com[0], com[1]);
+                    login.Closed += Login_Closed;
+                    Clients.Add(login);
+
+                    SendAll(new MessageClass(login.ID, 0, Commands.List, 0, GetList()));
                 }
 
                 if (message.Command == Commands.RsaKey)
                 {
-                    client.Secure.SetPublicKey(message.GetStringPackage());
-                    client.SendMessage(new MessageClass(-1, client.ID, Commands.AesKey, 0, client.Secure.RsaEncrypt(client.Secure.AesKey)));
+                    client.Secure.SetPublicKey(message.ToString());
+                    client.SendMessage(new MessageClass(-1, 0, Commands.AesKey, 0, client.Secure.RsaEncrypt(client.Secure.AesKey)));
                     client.Secured = true;
                 }
 
                 if (message.Command == Commands.GetList)
                 {
-                    string result = "";
-                    for (int i = 0; i < Clients.Count; i++)
-                    {
-                        if (Clients[i].Loggined)
-                        {
-                            result += Clients[i].ID + ";";
-                            result += Clients[i].UserName + ";";
-                            result += Clients[i].DesktopName;
-                            if (i != Clients.Count - 1)
-                                result += ';';
-                        }
-                    }
-                    client.SendMessage(new MessageClass(-1, client.ID, Commands.List, 0, result));
+                    client.SendMessage(new MessageClass(-1, 0, Commands.List, 0, GetList()));
                 }
 
                 if (message.Command == Commands.KeyPass)
                 {
-                    string pass = message.GetStringPackage();
+                    string pass = message.ToString();
                     using (var fs = new FileStream("data.txt", FileMode.Open, FileAccess.Read))
                     {
                         using (var sr = new StreamReader(fs))
@@ -234,6 +230,11 @@ namespace Server.Classes
             }
         }
 
+        private void Login_Closed(object sender, EventArgs e)
+        {
+            Clients.Remove(sender as ClientClass);
+        }
+
         private void SendAuditor(ClientClass client, MessageClass message, string text)
         {
             string exc = DateTime.Now.ToString() + "\t";
@@ -273,9 +274,18 @@ namespace Server.Classes
         {
             for (int i = 0; i < Clients.Count; i++)
             {
-                if (Clients[i].Loggined && Clients[i].ID != message.Sender)
+                if (Clients[i].ID != message.Sender)
                     Clients[i].SendMessage(message);
             }
+        }
+
+        private ClientClass FindClass(int id, byte[] cookie)
+        {
+            for (int i = 0; i < Clients.Count; i++)
+                if (Clients[i].ID == id && Clients[i].Cookie == cookie)
+                    return Clients[i];
+
+            return null;
         }
 
         private ClientClass FindClass(int id)

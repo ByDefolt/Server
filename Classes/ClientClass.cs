@@ -61,6 +61,12 @@ namespace Server.Classes
             Connections.Remove(connection);
         }
 
+        public void SendMessage(MessageClass message)
+        {
+            for (int i = 0; i < Connections.Count; i++)
+                Connections[i].SendMessage(message);
+        }
+
         private void Brander()
         {
             while (Connected)
