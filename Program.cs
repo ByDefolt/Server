@@ -15,7 +15,7 @@ namespace Server
 
             while (true)
             {
-                clientControll.AddClient(new ClientClass(listener.AcceptSocket()));
+                clientControll.AddClient(new ConnectionClass(listener.AcceptSocket()));
             }
         }
     }

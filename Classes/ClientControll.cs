@@ -11,7 +11,7 @@ namespace Server.Classes
     {
         List<ClientClass> Clients = new List<ClientClass>();
         List<string> Errors = new List<string>();
-        ClientClass Auditor;
+        ConnectionClass Auditor;
 
         public void AddClient(ConnectionClass client)
         {
@@ -83,29 +83,36 @@ namespace Server.Classes
                 {
                     if (message.Command != Commands.HVideoModule && message.Command != Commands.HFileModule)
                     {
+                        var login = FindClass(message.Sender, message.Cookie);
+                        if (login == null)
+                            return;
                         if (message.Command == Commands.RVideoModule)
                         {
-                            if (client.Admin && !FindClass(message.Getter).Admin)
-                                message.Command = Commands.HVideoModule;
-                            if (client.Root && Auditor != null && Auditor.Connected)
+                            if ((login.Root || login.Admin) && !FindClass(message.Getter).Admin && !FindClass(message.Getter).Root)
                             {
-                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";V"));
+                                message.Command = Commands.HVideoModule;
+                            }
+                            if (login.Root && FindClass(message.Getter).Admin && Auditor != null && Auditor.Connected)
+                            {
+                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, login.UserName + ";" + FindClass(message.Getter).UserName + ";V"));
                                 return;
                             }
-                            if (Auditor != null && client.ID == Auditor.ID && Auditor.Connected)
+                            if (Auditor != null && client.Client.RemoteEndPoint == Auditor.Client.RemoteEndPoint && Auditor.Connected)
                                 message.Command = Commands.HVideoModule;
                         }
 
                         if (message.Command == Commands.RFileModule)
                         {
-                            if (client.Admin && !FindClass(message.Getter).Admin)
-                                message.Command = Commands.HFileModule;
-                            if (client.Root && Auditor != null && Auditor.Connected)
+                            if ((login.Root || login.Admin) && !FindClass(message.Getter).Admin && !FindClass(message.Getter).Root)
                             {
-                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, client.UserName + ";" + FindClass(message.Getter).UserName + ";F"));
+                                message.Command = Commands.HFileModule;
+                            }
+                            if (login.Root && FindClass(message.Getter).Admin && Auditor != null && Auditor.Connected)
+                            {
+                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, login.UserName + ";" + FindClass(message.Getter).UserName + ";F"));
                                 return;
                             }
-                            if (Auditor != null && client.ID == Auditor.ID && Auditor.Connected)
+                            if (Auditor != null && client.Client.RemoteEndPoint == Auditor.Client.RemoteEndPoint && Auditor.Connected)
                                 message.Command = Commands.HFileModule;
                         }
 
@@ -151,28 +158,32 @@ namespace Server.Classes
 
                 if (message.Command == Commands.KeyPass)
                 {
-                    string pass = message.ToString();
-                    using (var fs = new FileStream("data.txt", FileMode.Open, FileAccess.Read))
+                    var login = FindClass(message.Sender, message.Cookie);
+                    if (login != null)
                     {
-                        using (var sr = new StreamReader(fs))
+                        string pass = message.ToString();
+                        using (var fs = new FileStream("data.txt", FileMode.Open, FileAccess.Read))
                         {
-                            if (sr.ReadLine() == pass)
+                            using (var sr = new StreamReader(fs))
                             {
-                                client.Admin = true;
-                                client.Root = false;
-                                client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Admin"));
-                            }
-                            else if (sr.ReadLine() == pass)
-                            {
-                                client.Admin = true;
-                                client.Root = true;
-                                client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Root"));
-                            }
-                            else
-                            {
-                                client.Admin = false;
-                                client.Root = false;
-                                client.SendMessage(new MessageClass(-1, client.ID, Commands.ChangeStatus, 0, "Simple"));
+                                if (sr.ReadLine() == pass)
+                                {
+                                    login.Admin = true;
+                                    login.Root = false;
+                                    login.SendMessage(new MessageClass(-1, login.ID, Commands.ChangeStatus, 0, "Admin"));
+                                }
+                                else if (sr.ReadLine() == pass)
+                                {
+                                    login.Admin = true;
+                                    login.Root = true;
+                                    login.SendMessage(new MessageClass(-1, login.ID, Commands.ChangeStatus, 0, "Root"));
+                                }
+                                else
+                                {
+                                    login.Admin = false;
+                                    login.Root = false;
+                                    login.SendMessage(new MessageClass(-1, login.ID, Commands.ChangeStatus, 0, "Simple"));
+                                }
                             }
                         }
                     }
@@ -180,27 +191,27 @@ namespace Server.Classes
 
                 if (message.Command == Commands.ChangeName)
                 {
-                    client.UserName = message.GetStringPackage();
-                    SendAll(new MessageClass(-1, client.ID, Commands.ChangeName, 0, message.Package));
+                    //client.UserName = message.GetStringPackage();
+                    //SendAll(new MessageClass(-1, client.ID, Commands.ChangeName, 0, message.Package));
                 }
                 #endregion
 
                 #region AuditorAccepter
                 if (message.Command == Commands.BecomeAuditor)
                 {
-                    if (message.GetStringPackage() == "MainPassword")
+                    if (message.ToString() == "MainPassword")
                     {
                         if (Auditor != null && Auditor.Connected)
-                            Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.CancelAuditor, 0));
+                            Auditor.SendMessage(new MessageClass(-1, 0, Commands.CancelAuditor, 0));
 
                         Auditor = client;
-                        client.SendMessage(new MessageClass(-1, client.ID, Commands.AcceptAuditor, 0));
+                        client.SendMessage(new MessageClass(-1, 0, Commands.AcceptAuditor, 0));
 
                         string result = "";
                         for (int i = 0; i < Errors.Count; i++)
                             result += Errors[i];
 
-                        client.SendMessage(new MessageClass(-1, client.ID, Commands.ErrorLog, 0, result));
+                        client.SendMessage(new MessageClass(-1, 0, Commands.ErrorLog, 0, result));
 
                         Errors.Clear();
                     }
@@ -213,7 +224,7 @@ namespace Server.Classes
 
                 if (message.Command == Commands.BugReport)
                 {
-                    SendAuditor(client, message, message.GetStringPackage());
+                    SendAuditor(client, message, message.ToString());
                     return;
                 }
 

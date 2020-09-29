@@ -12,7 +12,7 @@ namespace Server.Classes
         public bool Secured { get; set; }
 
         public SecuredClass Secure { get; set; } = new SecuredClass();
-        Socket Client = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        public Socket Client { get; set; } = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 
         public event EventHandler<MessageClass> Receive;
         public event EventHandler Closed;
