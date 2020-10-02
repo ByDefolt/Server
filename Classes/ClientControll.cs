@@ -10,7 +10,7 @@ namespace Server.Classes
     class ClientControll
     {
         List<ClientClass> Clients = new List<ClientClass>();
-        List<string> Errors = new List<string>();
+        List<AuditMessage> Errors = new List<AuditMessage>();
         ConnectionClass Auditor;
 
         public void AddClient(ConnectionClass client)
@@ -218,7 +218,7 @@ namespace Server.Classes
                     else
                     {
                         SendAuditor(client, message, "[Failed to audit.]");
-                        client.SendMessage(new MessageClass(-1, client.ID, Commands.CancelAuditor, 0));
+                        client.SendMessage(new MessageClass(-1, 0, Commands.CancelAuditor, 0));
                     }
                 }
 
@@ -246,28 +246,29 @@ namespace Server.Classes
             Clients.Remove(sender as ClientClass);
         }
 
-        private void SendAuditor(ClientClass client, MessageClass message, string text)
+        private void SendAuditor(ConnectionClass client, MessageClass message, string text)
         {
-            string exc = DateTime.Now.ToString() + "\t";
-            exc += client.UserName + " ";
-            exc += client.DesktopName + " -> ";
-            exc += Commands.ToString(message.Command) + "\tto ";
-            exc += FindName(message.Getter) + ".\n";
-            if (text != null)
-                exc += "[" + text + "]\n";
+            var msg = new AuditMessage(client.Client.RemoteEndPoint, FindClass(message.Sender, message.Cookie), FindClass(message.Getter), message.Command, text);
+            byte[] result;
+
+            using (var ms = new MemoryStream())
+            {
+                new BinaryFormatter().Serialize(ms, msg);
+                result = ms.ToArray();
+            }
 
             if (Auditor != null && Auditor.Connected)
                 if (text == null)
                 {
-                    Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.Log, 0, exc));
+                    Auditor.SendMessage(new MessageClass(-1, 0, Commands.Log, 0, result));
                 }
                 else
                 {
-                    Auditor.SendMessage(new MessageClass(-1, Auditor.ID, Commands.ErrorLog, 0, exc));
+                    Auditor.SendMessage(new MessageClass(-1, 0, Commands.ErrorLog, 0, result));
                 }
             else
                 if (text != null)
-                Errors.Add(exc);
+                Errors.Add(msg);
         }
 
         private string FindName(int id)
