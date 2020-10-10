@@ -8,7 +8,21 @@ namespace Server.Classes
 {
     class ConnectionClass
     {
-        public bool Connected { get; set; }
+        private object locker = new object();
+        private bool connected;
+        public bool Connected
+        {
+            get
+            {
+                lock (locker)
+                    return connected;
+            }
+            private set
+            {
+                lock (locker)
+                    connected = value;
+            }
+        }
         public bool Secured { get; set; }
 
         public SecuredClass Secure { get; set; } = new SecuredClass();
