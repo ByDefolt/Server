@@ -5,6 +5,7 @@ using System.Text;
 
 namespace Server.Classes
 {
+    [Serializable]
     class MessageClass
     {
         public int Getter { get; set; }
