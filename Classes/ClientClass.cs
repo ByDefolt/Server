@@ -1,4 +1,5 @@
-﻿using System;
+﻿using NFileSpy.Model;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -29,6 +30,7 @@ namespace Server.Classes
         public ClientClass(ConnectionClass client, int id, byte[] cookie, string userName, string desktopName)
         {
             Connected = true;
+            client.Pulse += Client_Pulse;
             Connections.Add(client);
 
             ID = id;
@@ -37,6 +39,11 @@ namespace Server.Classes
             DesktopName = desktopName;
 
             Task.Run(Brander);
+        }
+
+        private void Client_Pulse(object sender, EventArgs e)
+        {
+            LastActive = DateTime.Now;
         }
 
         public void Close()
@@ -53,6 +60,7 @@ namespace Server.Classes
 
         public void AddConnection(ConnectionClass connection)
         {
+            connection.Pulse += Client_Pulse;
             Connections.Add(connection);
         }
 
@@ -69,6 +77,7 @@ namespace Server.Classes
 
         private void Brander()
         {
+            LastActive = DateTime.Now;
             while (Connected)
             {
                 if ((DateTime.Now - LastActive).TotalSeconds > 10)

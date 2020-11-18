@@ -1,4 +1,5 @@
-﻿using System;
+﻿using NFileSpy.Model;
+using System;
 using System.IO;
 using System.Net.Sockets;
 using System.Threading;
@@ -30,12 +31,16 @@ namespace Server.Classes
 
         public event EventHandler<MessageClass> Receive;
         public event EventHandler Closed;
+        public event EventHandler Pulse;
 
         public ConnectionClass(Socket client)
         {
             Connected = true;
             Client = client;
+        }
 
+        public void Start()
+        {
             Task.Run(Listener);
             Task.Run(Pulsar);
         }
@@ -47,9 +52,14 @@ namespace Server.Classes
                 try
                 {
                     if (Client.Available > 0)
+                    {
+                        Pulse?.Invoke(this, EventArgs.Empty);
                         Receive(this, ReciveMessage());
+                    }
                     else
+                    {
                         Thread.Sleep(1);
+                    }
                 }
                 catch
                 {
@@ -62,7 +72,7 @@ namespace Server.Classes
         {
             while (Connected)
             {
-                SendMessage(new MessageClass(-1, 0, Commands.Ping, 0));
+                SendMessage(new MessageClass(-1, 0, Commands.Ping, 0, null, null));
                 Thread.Sleep(4000);
             }
         }
@@ -151,9 +161,9 @@ namespace Server.Classes
             {
                 Connected = false;
                 Secured = false;
-                Client.Dispose();
+                Client?.Dispose();
 
-                Closed(this, EventArgs.Empty);
+                Closed?.Invoke(this, EventArgs.Empty);
             }
         }
     }

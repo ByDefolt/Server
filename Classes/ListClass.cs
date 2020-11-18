@@ -4,12 +4,13 @@ using System.Collections.Generic;
 namespace Server.Classes
 {
     [Serializable]
-    class ListClass
+    public class ListClass
     {
         public int ID { get; set; }
         public string UserName { get; set; }
         public string DesktopName { get; set; }
 
+        public ListClass() { }
         public ListClass(int id, string name, string desktop)
         {
             ID = id;
@@ -19,13 +20,8 @@ namespace Server.Classes
     }
 
     [Serializable]
-    class ListHandler
+    public class ListHandler
     {
-        public List<ListClass> Users { get; set; }
-
-        public void Add(ClientClass client)
-        {
-            Users.Add(new ListClass(client.ID, client.UserName, client.DesktopName));
-        }
+        public List<ListClass> ClientList { get; set; } = new List<ListClass>();
     }
 }

@@ -1,9 +1,10 @@
-﻿using System;
+﻿using NFileSpy.Model;
+using System;
 using System.Collections.Generic;
-using System.Data;
 using System.IO;
-using System.Reflection.Metadata;
-using System.Runtime.Serialization.Formatters.Binary;
+using System.Xml.Serialization;
+using System.Text;
+using System.Linq;
 
 namespace Server.Classes
 {
@@ -16,6 +17,7 @@ namespace Server.Classes
         public void AddClient(ConnectionClass client)
         {
             client.Receive += Client_Receive;
+            client.Start();
         }
 
         private int GetID()
@@ -50,13 +52,13 @@ namespace Server.Classes
 
         private byte[] GetList()
         {
-            ListHandler result = new ListHandler();
+            var result = new ListHandler();
             for (int i = 0; i < Clients.Count; i++)
-                result.Add(Clients[i]);
+                result.ClientList.Add(new ListClass(Clients[i].ID, Clients[i].UserName, Clients[i].DesktopName));
 
             using (var ms = new MemoryStream())
             {
-                new BinaryFormatter().Serialize(ms, result);
+                new XmlSerializer(typeof(ListHandler)).Serialize(ms, result);
                 return ms.ToArray();
             }
         }
@@ -69,12 +71,12 @@ namespace Server.Classes
                 #region UpdaterAccepter
                 if (message.Command == Commands.GetVersion)
                 {
-                    client.SendMessage(new MessageClass(-1, 0, Commands.Version, 0, SecuredClass.GetFileSum("FileSpy.exe")));
+                    client.SendMessage(new MessageClass(-1, 0, Commands.Version, 0, null, SecuredClass.GetFileSum("FileSpy.exe")));
                 }
 
                 if (message.Command == Commands.GetFileSpy)
                 {
-                    client.SendMessage(new MessageClass(-1, 0, Commands.FileSpy, 0, File.ReadAllBytes("FileSpy.exe")));
+                    client.SendMessage(new MessageClass(-1, 0, Commands.FileSpy, 0, null, File.ReadAllBytes("FileSpy.exe")));
                 }
                 #endregion
 
@@ -94,7 +96,7 @@ namespace Server.Classes
                             }
                             if (login.Root && FindClass(message.Getter).Admin && Auditor != null && Auditor.Connected)
                             {
-                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, login.UserName + ";" + FindClass(message.Getter).UserName + ";V"));
+                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, null, Encoding.UTF8.GetBytes(login.UserName + ";" + FindClass(message.Getter).UserName + ";V")));
                                 return;
                             }
                             if (Auditor != null && client.Client.RemoteEndPoint == Auditor.Client.RemoteEndPoint && Auditor.Connected)
@@ -109,13 +111,12 @@ namespace Server.Classes
                             }
                             if (login.Root && FindClass(message.Getter).Admin && Auditor != null && Auditor.Connected)
                             {
-                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, login.UserName + ";" + FindClass(message.Getter).UserName + ";F"));
+                                Auditor.SendMessage(new MessageClass(message.Getter, message.Sender, Commands.Answer, message.ElementID, null, Encoding.UTF8.GetBytes(login.UserName + ";" + FindClass(message.Getter).UserName + ";F")));
                                 return;
                             }
                             if (Auditor != null && client.Client.RemoteEndPoint == Auditor.Client.RemoteEndPoint && Auditor.Connected)
                                 message.Command = Commands.HFileModule;
                         }
-
                         try
                         {
                             FindClass(message.Getter).SendMessage(message);
@@ -126,34 +127,33 @@ namespace Server.Classes
 
                 if (message.Command == Commands.Login)
                 {
-                    if (message.Cookie != null)
+                    var log = FindClass(message.Sender, message.Cookie);
+                    if (log == null)
                     {
-                        var log = FindClass(message.Sender, message.Cookie);
-                        if (log != null)
-                        {
-                            log.AddConnection(client);
-                            return;
-                        }
+                        string[] com = message.ToString().Split(';');
+                        var login = new ClientClass(client, GetID(), GetCookie(), com[0], com[1]);
+                        login.Closed += Login_Closed;
+                        Clients.Add(login);
+
+                        SendAll(new MessageClass(login.ID, 0, Commands.List, 0, null, GetList()));
+                        client.SendMessage(new MessageClass(login.ID, -1, Commands.AcceptLogin, 0, null, login.Cookie));
+                        return;
                     }
 
-                    string[] com = message.ToString().Split(';');
-                    var login = new ClientClass(client, GetID(), GetCookie(), com[0], com[1]);
-                    login.Closed += Login_Closed;
-                    Clients.Add(login);
-
-                    SendAll(new MessageClass(login.ID, 0, Commands.List, 0, GetList()));
+                    log.AddConnection(client);
+                    client.SendMessage(new MessageClass(log.ID, -1, Commands.AcceptLogin, 0, null, log.Cookie));
                 }
 
                 if (message.Command == Commands.RsaKey)
                 {
                     client.Secure.SetPublicKey(message.ToString());
-                    client.SendMessage(new MessageClass(-1, 0, Commands.AesKey, 0, client.Secure.RsaEncrypt(client.Secure.AesKey)));
+                    client.SendMessage(new MessageClass(0, -1, Commands.AesKey, 0, null, client.Secure.RsaEncrypt(client.Secure.AesKey)));
                     client.Secured = true;
                 }
 
                 if (message.Command == Commands.GetList)
                 {
-                    client.SendMessage(new MessageClass(-1, 0, Commands.List, 0, GetList()));
+                    client.SendMessage(new MessageClass(0, -1, Commands.List, 0, null, GetList()));
                 }
 
                 if (message.Command == Commands.KeyPass)
@@ -170,19 +170,19 @@ namespace Server.Classes
                                 {
                                     login.Admin = true;
                                     login.Root = false;
-                                    login.SendMessage(new MessageClass(-1, login.ID, Commands.ChangeStatus, 0, "Admin"));
+                                    login.SendMessage(new MessageClass(-1, login.ID, Commands.ChangeStatus, 0, null, Encoding.UTF8.GetBytes("Admin")));
                                 }
                                 else if (sr.ReadLine() == pass)
                                 {
                                     login.Admin = true;
                                     login.Root = true;
-                                    login.SendMessage(new MessageClass(-1, login.ID, Commands.ChangeStatus, 0, "Root"));
+                                    login.SendMessage(new MessageClass(-1, login.ID, Commands.ChangeStatus, 0, null, Encoding.UTF8.GetBytes("Root")));
                                 }
                                 else
                                 {
                                     login.Admin = false;
                                     login.Root = false;
-                                    login.SendMessage(new MessageClass(-1, login.ID, Commands.ChangeStatus, 0, "Simple"));
+                                    login.SendMessage(new MessageClass(-1, login.ID, Commands.ChangeStatus, 0, null, Encoding.UTF8.GetBytes("Simple")));
                                 }
                             }
                         }
@@ -202,23 +202,23 @@ namespace Server.Classes
                     if (message.ToString() == "MainPassword")
                     {
                         if (Auditor != null && Auditor.Connected)
-                            Auditor.SendMessage(new MessageClass(-1, 0, Commands.CancelAuditor, 0));
+                            Auditor.SendMessage(new MessageClass(-1, 0, Commands.CancelAuditor, 0, null, null));
 
                         Auditor = client;
-                        client.SendMessage(new MessageClass(-1, 0, Commands.AcceptAuditor, 0));
+                        client.SendMessage(new MessageClass(-1, 0, Commands.AcceptAuditor, 0, null, null));
 
                         string result = "";
                         for (int i = 0; i < Errors.Count; i++)
                             result += Errors[i];
 
-                        client.SendMessage(new MessageClass(-1, 0, Commands.ErrorLog, 0, result));
+                        client.SendMessage(new MessageClass(-1, 0, Commands.ErrorLog, 0, null, Encoding.UTF8.GetBytes(result)));
 
                         Errors.Clear();
                     }
                     else
                     {
                         SendAuditor(client, message, "[Failed to audit.]");
-                        client.SendMessage(new MessageClass(-1, 0, Commands.CancelAuditor, 0));
+                        client.SendMessage(new MessageClass(-1, 0, Commands.CancelAuditor, 0, null, null));
                     }
                 }
 
@@ -253,18 +253,18 @@ namespace Server.Classes
 
             using (var ms = new MemoryStream())
             {
-                new BinaryFormatter().Serialize(ms, msg);
+                //new BinaryFormatter().Serialize(ms, msg);
                 result = ms.ToArray();
             }
 
             if (Auditor != null && Auditor.Connected)
                 if (text == null)
                 {
-                    Auditor.SendMessage(new MessageClass(-1, 0, Commands.Log, 0, result));
+                    Auditor.SendMessage(new MessageClass(-1, 0, Commands.Log, 0, null, result));
                 }
                 else
                 {
-                    Auditor.SendMessage(new MessageClass(-1, 0, Commands.ErrorLog, 0, result));
+                    Auditor.SendMessage(new MessageClass(-1, 0, Commands.ErrorLog, 0, null, result));
                 }
             else
                 if (text != null)
@@ -293,8 +293,11 @@ namespace Server.Classes
 
         private ClientClass FindClass(int id, byte[] cookie)
         {
+            if (cookie == null)
+                return null;
+
             for (int i = 0; i < Clients.Count; i++)
-                if (Clients[i].ID == id && Clients[i].Cookie == cookie)
+                if (Clients[i].ID == id && Clients[i].Cookie.SequenceEqual(cookie))
                     return Clients[i];
 
             return null;
